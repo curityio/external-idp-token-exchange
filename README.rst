@@ -25,9 +25,10 @@ Configuring the Plugin
 
 The plugin needs to be configured and assigned.
 
-Configure an ``HttpClient`` and assigne it to the Token procedure.
-Set the ``Metadata URL`` for the external IdP. This is used by the Token Proecure to obtain the JWKS URI as well as the issuer used to validate the provided JWT.
-Set a ``Clock Skew`` as needed.
+- Configure an ``HttpClient`` and assigne it to the Token procedure.
+- Set the ``Metadata URL`` for the external IdP. This is used by the Token Proecure to obtain the JWKS URI as well as the issuer used to validate the provided JWT.
+- Set a ``Clock Skew`` as needed.
+
 More details for Token Procedure Plugin can be found in the `Documentation <https://curity.io/docs/idsvr/latest/token-service-admin-guide/token-procedure-plugins.html#token-procedure-plugins-1>`_. This plugin should be assigned to the ``Token OAuth Token Exchange`` flow on an ``oauth-token`` endpoint.
 
 Using the Plugin
