@@ -124,38 +124,52 @@ public class JwtValidator {
         return new Result(true, sub, issuer, scopes, all);
     }
 
-    private void ensureMetadata() throws IOException {
+    private void ensureMetadata() throws IOException
+    {
         if (issuer == null || jwksUri == null) fetchMetadata();
     }
 
-    private static List<String> extractScopes(JwtClaims claims) {
-        List<String> out = new ArrayList<>();
+    private static java.util.List<String> extractScopes(org.jose4j.jwt.JwtClaims claims)
+    {
+        var out = new java.util.ArrayList<String>();
 
         Object scp = claims.getClaimValue("scp");
-        if (scp instanceof List<?> list) {
+        if (scp instanceof String s && !s.isBlank()) {
+            for (String p : s.trim().split("\\s+"))
+            {
+                if (!p.isBlank() && !out.contains(p)) out.add(p);
+            }
+            return out;
+        }
+        if (scp instanceof java.util.List<?> list)
+        {
             for (Object o : list) {
                 String s = String.valueOf(o);
                 if (!s.isBlank() && !out.contains(s)) out.add(s);
             }
-            return out;
+            if (!out.isEmpty()) return out;
         }
 
         Object scope = claims.getClaimValue("scope");
-        if (scope instanceof String s && !s.isBlank()) {
-            for (String part : s.trim().split("\\s+")) {
-                if (!part.isBlank() && !out.contains(part)) out.add(part);
+        if (scope instanceof String s && !s.isBlank())
+        {
+            for (String p : s.trim().split("\\s+"))
+            {
+                if (!p.isBlank() && !out.contains(p)) out.add(p);
             }
             return out;
         }
 
-        if (scope instanceof JSONArray arr) {
-            for (int i = 0; i < arr.length(); i++) {
-                String s = arr.optString(i, null);
-                if (s != null && !s.isBlank() && !out.contains(s)) out.add(s);
+        //Entra ID app-only tokens use roles as scopes
+        Object roles = claims.getClaimValue("roles");
+        if (roles instanceof java.util.List<?> rlist)
+        {
+            for (Object r : rlist) {
+                String s = String.valueOf(r);
+                if (!s.isBlank() && !out.contains(s)) out.add(s);
             }
-            return out;
         }
 
-        return out; // empty list
+        return out;
     }
 }
