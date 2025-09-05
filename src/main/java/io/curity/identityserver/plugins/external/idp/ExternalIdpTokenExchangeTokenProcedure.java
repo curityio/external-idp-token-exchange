@@ -24,14 +24,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import se.curity.identityserver.sdk.Nullable;
 import se.curity.identityserver.sdk.attribute.Attribute;
-import se.curity.identityserver.sdk.attribute.Attributes;
-import se.curity.identityserver.sdk.attribute.MapAttributeValue;
+import se.curity.identityserver.sdk.attribute.ContextAttributes;
 import se.curity.identityserver.sdk.attribute.SubjectAttributes;
-import se.curity.identityserver.sdk.attribute.scim.v2.extensions.DelegationAttributes;
 import se.curity.identityserver.sdk.attribute.token.AccessTokenAttributes;
 import se.curity.identityserver.sdk.data.tokens.TokenIssuerException;
 import se.curity.identityserver.sdk.errors.ErrorCode;
 import se.curity.identityserver.sdk.procedure.token.OAuthTokenExchangeTokenProcedure;
+import se.curity.identityserver.sdk.procedure.token.context.OAuthTokenExchangeTokenProcedurePluginContext;
 import se.curity.identityserver.sdk.procedure.token.context.OAuthTokenExchangeUnInitializedTokenProcedurePluginContext;
 import se.curity.identityserver.sdk.service.issuer.AccessTokenIssuer;
 import se.curity.identityserver.sdk.service.issuer.DefaultJwtAccessTokenIssuerProvider;
@@ -89,7 +88,7 @@ public final class ExternalIdpTokenExchangeTokenProcedure implements OAuthTokenE
                         .badRequestException(ErrorCode.TOKEN_ISSUANCE_ERROR, "JSON Web Tokens not enabled.");
             }
 
-            //TODO: multi-aud
+            //TODO: support multiple aud in token?
             String externalAudience = Objects.toString(result.claims().get("aud"), null);
             if (externalAudience == null || !context.getClient().getAudiences().contains(externalAudience))
             {
@@ -118,46 +117,23 @@ public final class ExternalIdpTokenExchangeTokenProcedure implements OAuthTokenE
             }
 
             Set<String> intendedScopes = ds.effectiveScopes();
-            String scopeString = ds.scopeString();
             Set<String> intendedAud = Set.of(externalAudience);
 
-            var fullContext = context.getInitializedContext(
+            OAuthTokenExchangeTokenProcedurePluginContext fullContext = context.getInitializedContext(
                     SubjectAttributes.of(result.subject()),
-                    null,
+                    ContextAttributes.empty(),
                     intendedAud,
                     intendedScopes
             );
 
-            long now = Instant.now().getEpochSecond();
-            long expFromSubToken = Optional.ofNullable(result.claims().get("exp"))
-                    .filter(Number.class::isInstance)
-                    .map(Number.class::cast)
-                    .map(Number::longValue)
-                    .orElseGet(() -> now + context.getClient().getAccessTokenTimeToLive());
+            var tokenData = fullContext.getDefaultAccessTokenData()
+                    .with(Attribute.of("user_id", result.subject())); //adding a user_id claim
 
-            AccessTokenAttributes tokenData = AccessTokenAttributes.of(
-                    Attributes.of(
-                            Attribute.of("iss", context.getDefaultAccessTokenData().getIssuer()),
-                            Attribute.of("sub", result.subject()),
-                            Attribute.of("user_id", result.subject()),
-                            Attribute.of("purpose", "access_token"),
-                            Attribute.of("exp", expFromSubToken),
-                            Attribute.of("iat", now),
-                            Attribute.of("nbf", now),
-                            Attribute.of("scope", scopeString) // single space-delimited string
-                    )
-            );
 
-            DelegationAttributes delegation = Objects
-                    .requireNonNull(fullContext.getDefaultDelegationData())
-                    .with(Attribute.of(DelegationAttributes.SUBJECT, result.subject()))
-                    .with(Attribute.of(DelegationAttributes.CLIENT_ID, context.getClient().getClientIdentifier().getId()))
-                    .with(Attribute.of(DelegationAttributes.EXPIRES, expFromSubToken))
-                    .with(Attribute.of("resolvedClaimMap", MapAttributeValue.of(result.claims())))
-                    .with(Attribute.of("purpose", "access_token"));
+            var delegation = fullContext.getDefaultDelegationData();
 
             @Nullable String issuedAccessToken = issuer.issue(
-                    tokenData,
+                    AccessTokenAttributes.of(tokenData),
                     fullContext.issueDelegation(delegation)
             );
 
@@ -168,15 +144,16 @@ public final class ExternalIdpTokenExchangeTokenProcedure implements OAuthTokenE
             }
 
             var responseData = new HashMap<String, Object>();
-            responseData.put("scope", tokenData.getScope());
+            responseData.put("scope", tokenData.get("scope").getValue());
             responseData.put("access_token", issuedAccessToken);
             responseData.put("token_type", "bearer");
-            responseData.put("expires_in", tokenData.getExpires().getEpochSecond() - Instant.now().getEpochSecond());
+            responseData.put("expires_in", Long.parseLong(tokenData.get("exp").getValue().toString()) - Instant.now().getEpochSecond());
             responseData.put("issued_token_type", "urn:ietf:params:oauth:token-type:access_token");
 
             return ResponseModel.mapResponseModel(responseData);
 
-        } catch (TokenIssuerException e)
+        }
+        catch (TokenIssuerException e)
         {
             return ResponseModel.problemResponseModel("token_issuer_exception", "Could not issue new tokens");
         }
