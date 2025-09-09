@@ -11,7 +11,7 @@ A custom Token Procedure plugin for the Curity Identity Server. The plugin uses 
 Building the Plugin
 ~~~~~~~~~~~~~~~~~~~
 
-You can build the plugin by issuing the command ``mvn package``. This will produce a set of JAR files in the ``target`` directory,
+You can build the plugin by issuing the command ``mvn package``. This will produce a set of JAR files in the ``target/external-idp-token-exchange`` directory,
 which can be installed.
 
 Installing the Plugin

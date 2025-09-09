@@ -16,7 +16,6 @@
 package io.curity.identityserver.plugins.external.idp.helper;
 
 import org.jose4j.jwt.MalformedClaimException;
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 import org.jose4j.jwk.HttpsJwks;
