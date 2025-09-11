@@ -19,6 +19,7 @@
         <project.curityVersion>10.4.1</project.curityVersion>
         <project.slf4jVersion>2.0.12</project.slf4jVersion>
         <project.jose4jVersion>0.9.6</project.jose4jVersion>
+        <project.jsonVersion>20250517</project.jsonVersion>
     </properties>
 
     <build>
@@ -83,7 +84,7 @@
         <dependency>
             <groupId>org.json</groupId>
             <artifactId>json</artifactId>
-            <version>20250517</version>
+            <version>${project.jsonVersion}</version>
         </dependency>
     </dependencies>
 </project>

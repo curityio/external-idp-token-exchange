@@ -20,12 +20,14 @@ Installing the Plugin
 To install the plugin, copy the compiled JAR files into the ``${IDSVR_HOME}/usr/share/plugins/external-idp-token-exchange``
 on each node, including the admin node. For more information about installing plugins, refer to the `curity.io/plugins`_.
 
+Instructions for adding the plugin to a custom built docker container can be found in the [Plugins section](https://curity.io/resources/learn/customizing-the-curity-docker-container/#plugins) of the Docker Container Customization article.
+
 Configuring the Plugin
 ~~~~~~~~~~~~~~~~~~~~~~
 
 The plugin needs to be configured and assigned.
 
-- Configure an ``HttpClient`` and assigne it to the Token procedure.
+- Configure an ``HttpClient`` and assign it to the Token procedure.
 - Set the ``Metadata URL`` for the external IdP. This is used by the Token Proecure to obtain the JWKS URI as well as the issuer used to validate the provided JWT.
 - Set a ``Clock Skew`` as needed.
 
