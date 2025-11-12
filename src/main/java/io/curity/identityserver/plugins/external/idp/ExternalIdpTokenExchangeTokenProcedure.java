@@ -54,9 +54,12 @@ public final class ExternalIdpTokenExchangeTokenProcedure implements OAuthTokenE
     @Override
     public ResponseModel run(OAuthTokenExchangeUnInitializedTokenProcedurePluginContext context)
     {
+        Set<String> clientAud = new HashSet<>();
+        clientAud.add(context.getClient().getTypedProperties().get("aud").toString());
         JwtValidator validator = new JwtValidator(
                 _configuration.getMetadataURL(),
-                context.getClient().getAudiences(),                  // allowed audiences from client config
+//                context.getClient().getAudiences(),                  // allowed audiences from client config
+                clientAud,
                 Duration.ofSeconds(_configuration.getClockSkew()),
                 _configuration.getHttpClient()
         );
@@ -90,7 +93,8 @@ public final class ExternalIdpTokenExchangeTokenProcedure implements OAuthTokenE
 
             //TODO: support multiple aud in token?
             String externalAudience = Objects.toString(result.claims().get("aud"), null);
-            if (externalAudience == null || !context.getClient().getAudiences().contains(externalAudience))
+//            if (externalAudience == null || !context.getClient().getAudiences().contains(externalAudience))
+            if (externalAudience == null || !clientAud.contains(externalAudience))
             {
                 throw _configuration.getExceptionFactory()
                         .badRequestException(ErrorCode.TOKEN_ISSUANCE_ERROR,
